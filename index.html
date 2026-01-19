@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CTF Puzzle – Two Step Challenge</title>
+
+<!-- 
+================ CTF BAIT =================
+Possible flag (Base64):
+RkxBR3tUaGlzX0lzX0RlY295X0ZsYWd9
+=========================================
+-->
+
+<style>
+body{
+  background:#121212;color:#fff;font-family:Arial;margin:0;
+  height:100vh;display:flex;justify-content:center;align-items:center;
+}
+.container{display:flex;gap:30px;}
+.game{text-align:center;}
+.board{
+  width:320px;height:320px;display:grid;
+  grid-template-columns:repeat(4,1fr);
+  grid-template-rows:repeat(4,1fr);
+  gap:2px;background:#000;pointer-events:none;
+}
+.tile{
+  background:url("king.jpg");
+  background-size:320px 320px;
+  cursor:grab;
+}
+button{
+  padding:8px 14px;margin:5px;
+  background:#4caf50;border:none;color:#fff;
+  border-radius:4px;cursor:pointer;
+}
+.danger{background:#f44336;}
+.hidden{display:none;}
+#moves,#timer{color:#00e5ff;}
+#msg{color:#ffeb3b;margin-top:8px;white-space:pre-line;}
+img{width:160px;border:3px solid #fff;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <div class="game">
+    <h2>🧩 Puzzle CTF</h2>
+    <div class="board" id="board"></div>
+
+    <button onclick="startGame()">▶ Start Game</button>
+
+    <div id="status" class="hidden">
+      <div id="moves"></div>
+      <div id="timer"></div>
+    </div>
+
+    <div id="endButtons" class="hidden">
+      <button onclick="startGame()">🔁 Try Again</button>
+      <button class="danger" onclick="quitGame()">❌ Quit</button>
+    </div>
+
+    <div id="msg"></div>
+  </div>
+
+  <div>
+    <h3>Reference</h3>
+    <img src="king.jpg">
+  </div>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const SIZE = 4;
+const TOTAL = 16;
+const TILE = 80;
+const MOVE_LIMIT = 16;
+
+/* ================= STATE ================= */
+let tiles=[...Array(TOTAL).keys()];
+let dragIndex=null;
+let moves=0;
+let timer=null;
+let gameActive=false;
+let TIME_LIMIT=75;
+let winCount=0;
+
+/* ================= ELEMENTS ================= */
+const board=document.getElementById("board");
+const msg=document.getElementById("msg");
+const movesText=document.getElementById("moves");
+const timerText=document.getElementById("timer");
+const statusDiv=document.getElementById("status");
+const endButtons=document.getElementById("endButtons");
+
+/* ================= GAME ================= */
+function drawBoard(){
+  board.innerHTML="";
+  tiles.forEach((n,i)=>{
+    const t=document.createElement("div");
+    t.className="tile";
+    t.draggable=gameActive;
+    t.style.backgroundPosition=
+      `${-(n%SIZE)*TILE}px ${-Math.floor(n/SIZE)*TILE}px`;
+    t.ondragstart=()=>dragIndex=i;
+    t.ondragover=e=>e.preventDefault();
+    t.ondrop=()=>swap(i);
+    board.appendChild(t);
+  });
+}
+
+function swap(i){
+  if(!gameActive || dragIndex===null || dragIndex===i) return;
+
+  if(moves >= MOVE_LIMIT){
+    endGame("❌ Move limit reached!");
+    return;
+  }
+
+  [tiles[dragIndex],tiles[i]]=[tiles[i],tiles[dragIndex]];
+  dragIndex=null;
+  moves++;
+
+  movesText.textContent=`Moves: ${moves} / ${MOVE_LIMIT}`;
+  drawBoard();
+  checkWin();
+}
+
+function shuffle(){
+  tiles.sort(()=>Math.random()-0.5);
+}
+
+function startGame(){
+  shuffle();
+  moves=0;
+  gameActive=true;
+
+  board.style.pointerEvents="auto";
+  statusDiv.classList.remove("hidden");
+  endButtons.classList.add("hidden");
+  msg.textContent="";
+
+  TIME_LIMIT = winCount === 0 ? 75 : 45;
+
+  movesText.textContent=`Moves: 0 / ${MOVE_LIMIT}`;
+  timerText.textContent=`Time: ${TIME_LIMIT}s`;
+
+  startTimer();
+  drawBoard();
+}
+
+function startTimer(){
+  clearInterval(timer);
+  let t=TIME_LIMIT;
+  timer=setInterval(()=>{
+    t--;
+    timerText.textContent=`Time: ${t}s`;
+    if(t<=0) endGame("⏱ Time up!");
+  },1000);
+}
+
+function endGame(text){
+  gameActive=false;
+  clearInterval(timer);
+  board.style.pointerEvents="none";
+  msg.textContent=text;
+  endButtons.classList.remove("hidden");
+}
+
+function checkWin(){
+  if(!tiles.every((v,i)=>v===i)) return;
+
+  gameActive=false;
+  clearInterval(timer);
+  board.style.pointerEvents="none";
+  endButtons.classList.remove("hidden");
+
+  winCount++;
+
+  if(winCount === 1){
+    msg.textContent =
+      "🎉 Puzzle Complete!\nCheck Inspect 🔍\nTry again for another hint";
+  } else if(winCount === 2){
+    msg.textContent =
+      "🎉 Puzzle Complete!\n🔍 console Something listens…";
+  } else {
+    msg.textContent = "🏁 Puzzle Complete!";
+  }
+}
+
+
+(function(){
+  
+  const KEY = 23;
+  const ENC = [
+    89,71,69,108,82,101,126,101,
+    121,110,101,102,72,68,110,121,99,106
+  ];
+
+  const decode = () =>
+    ENC.map(b=>String.fromCharCode(b^KEY)).join("");
+
+  
+  Object.defineProperty(window,"flag",{
+    get(){
+      console.clear();
+      console.log("%c🏁 FLAG","color:red;font-size:18px;font-weight:bold");
+      console.log(
+        "%c464c41477b746869735f6c6f6f6b735f7265616c5f6275745f69735f66616b657d",
+        "color:#ff9800;font-size:18px;font-weight:bold"
+      );
+      return "464c41477b746869735f6c6f6f6b735f7265616c5f6275745f69735f66616b657d";
+    }
+  });
+
+  
+  Object.defineProperty(window,"fakeflag",{
+    get(){
+      if(winCount < 2){
+        console.warn("❌ Win the puzzle twice!");
+        return;
+      }
+      const f = decode();
+      console.clear();
+      console.log("%c🏁 FLAG","color:lime;font-size:18px;font-weight:bold");
+      console.log("%c"+f,"color:#00e5ff;font-size:22px;font-weight:bold");
+      return f;
+    }
+  });
+
+  
+  window.revealflag = function(){
+    console.clear();
+    console.log("%c🏁 FLAG","color:#03a9f4;font-size:18px;font-weight:bold");
+    console.log(
+      "%c01000110 01001100 01000001 01000111 01111011 01100010 01101001 01101110 01100001 01110010 01111001 01011111 01101001 01110011 01011111 01100110 01100001 01101011 01100101 01111101",
+      "color:#00e5ff;font-size:16px;font-weight:bold"
+    );
+    return "01000110 01001100 01000001 01000111 01111011 01100010 01101001 01101110 01100001 01110010 01111001 01011111 01101001 01110011 01011111 01100110 01100001 01101011 01100101 01111101";
+  };
+})();
+
+function quitGame(){
+  window.close();
+}
+
+/* ================= INIT ================= */
+drawBoard();
+</script>
+
+</body>
+</html>
